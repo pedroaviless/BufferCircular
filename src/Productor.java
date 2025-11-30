@@ -2,43 +2,33 @@ import java.util.Random;
 
 public class Productor extends Thread {
 
-    private BufferCircular buffer;
-    private int numConsumidores;
+    private final BufferCircular buffer;
+    private final int id;
+    private final Random rnd = new Random();
 
-    public Productor(BufferCircular buffer, int numConsumidores) {
+    public Productor(BufferCircular buffer, int id) {
         this.buffer = buffer;
-        this.numConsumidores = numConsumidores;
-
+        this.id = id;
     }
 
     @Override
     public void run() {
-        Random random = new Random();
-        System.out.println("--- PRODUCTOR iniciado ---");
+        try {
+            for (int i = 0; i < 15; i++) {
+                int valor = rnd.nextInt(100) + 1;
 
-        for (int i = 0; i < 10; i++) {
-            int num = random.nextInt(100) + 1;
+                System.out.println("[PRODUCTOR " + id + "] produce: " + valor);
+                buffer.producir(valor);
 
-            try {
-                System.out.println("PRODUCTOR Generando ---> " + num);
-                buffer.ponerDato(num);
-                Thread.sleep(700);
-            } catch (InterruptedException e) {
-                e.printStackTrace();
+                Thread.sleep(rnd.nextInt(200));
             }
 
-        }
+            // píldora venenosa final
+            System.out.println("[PRODUCTOR " + id + "] envía fin de producción y termina.");
+            buffer.producir(-1);
 
-        for (int i = 0; i < numConsumidores; i++) {
-            try {
-                System.out.println("PRODUCTOR Señal de fin enviada para consumidor " + (i+1));
-                buffer.ponerDato(-1);
-            } catch (InterruptedException e) {
-                e.printStackTrace();
-            }
-
+        } catch (InterruptedException e) {
+            e.printStackTrace();
         }
-        System.out.println("--- PRODUCTOR FINALIZA ---");
     }
-
 }

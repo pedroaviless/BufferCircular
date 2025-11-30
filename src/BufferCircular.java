@@ -2,47 +2,42 @@ import java.util.concurrent.Semaphore;
 
 public class BufferCircular {
 
-    private int[] datos;
+    private final int[] buffer;
+    private final int capacidad;
     private int in = 0;
     private int out = 0;
-    private int capacidad;
 
-    Semaphore mutex;
-    Semaphore hayHueco;
-    Semaphore hayDato;
+    private final Semaphore mutex = new Semaphore(1);
+    private final Semaphore hayHueco;
+    private final Semaphore hayDato = new Semaphore(0);
 
     public BufferCircular(int capacidad) {
         this.capacidad = capacidad;
-        datos = new int[capacidad];
-        this.mutex = new Semaphore(1);
+        this.buffer = new int[capacidad];
         this.hayHueco = new Semaphore(capacidad);
-        this.hayDato = new Semaphore(0);
     }
 
-    public void ponerDato(int valor) throws InterruptedException {
+    public void producir(int valor) throws InterruptedException {
+        hayHueco.acquire();     // esperar si no hay hueco
+        mutex.acquire();        // entrar sección crítica
 
-        hayHueco.acquire(); // 1) esperar a que haya al menos un hueco libre
-        mutex.acquire(); // 2) entrar en sección crítica
+        buffer[in] = valor;
+        in = (in + 1) % capacidad;
 
-        datos[in] = valor; // 3) escribir dato en la posición 'in'
-        in = (in + 1) % capacidad; // 4) avanzar índice de escritura de forma circular
-
-        mutex.release(); // 5) salir de sección crítica
-        hayDato.release(); // 6) señalar que ahora hay un dato más disponible
-
+        mutex.release();        // salir sección crítica
+        hayDato.release();      // hay un dato disponible
     }
 
-    public int recogerDato() throws InterruptedException {
+    public int consumir() throws InterruptedException {
+        hayDato.acquire();      // esperar si no hay datos
+        mutex.acquire();        // entrar sección crítica
 
-        hayDato.acquire(); // 1) esperar a que haya al menos un dato disponible
-        mutex.acquire(); // 2) entrar en sección crítica
+        int valor = buffer[out];
+        out = (out + 1) % capacidad;
 
-        int valor = datos[out]; // 3) leer dato en la posición 'out'
-        out = (out + 1) % capacidad; // 4 ) avanzar índice de lectura circular
+        mutex.release();        // salir sección crítica
+        hayHueco.release();     // hay un hueco libre
 
-        mutex.release(); // 5) salir de sección crítica
-        hayHueco.release(); // 6) señalar que hay un hueco libre más
-
-        return valor; // 7) devolver dato leído
+        return valor;
     }
 }
