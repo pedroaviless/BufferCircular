@@ -1,31 +1,33 @@
-
 public class Main {
     public static void main(String[] args) {
 
-        final int NUM_CONSUMIDORES = 3;
+        final int M = 2;
+        final int N = 3;
 
         BufferCircular buffer = new BufferCircular(5);
-        Productor productor = new Productor(buffer, NUM_CONSUMIDORES);
-        Consumidor[] consumidores = new Consumidor[NUM_CONSUMIDORES];
 
-        for (int i = 0; i < NUM_CONSUMIDORES; i++) {
+        Productor[] productores = new Productor[M];
+        Consumidor[] consumidores = new Consumidor[N];
+
+        // crear hilos
+        for (int i = 0; i < M; i++)
+            productores[i] = new Productor(buffer, i + 1);
+
+        for (int i = 0; i < N; i++)
             consumidores[i] = new Consumidor(buffer, i + 1);
-        }
 
-        productor.start();
-        for (Consumidor c : consumidores) {
-            c.start();
-        }
+        // iniciar hilos
+        for (Productor p : productores) p.start();
+        for (Consumidor c : consumidores) c.start();
+
+        // esperar a que terminen
         try {
-            productor.join();
-            for (Consumidor c : consumidores) {
-                c.join();
-            }
-
+            for (Productor p : productores) p.join();
+            for (Consumidor c : consumidores) c.join();
         } catch (InterruptedException e) {
             e.printStackTrace();
         }
-        System.out.println("TODOS LOS HILOS HAN FINALIZADO");
 
+        System.out.println("Ejecución completada: todos los productores y consumidores han terminado.");
     }
 }
